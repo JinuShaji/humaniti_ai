@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+client/dist/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Confidential Recordings & Temp Artifacts (NEVER commit sample classes)
+uploads/
+tmp/
+server/data/
+samples/
+dataset/
+datasets/
+recordings/
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.avi
+*.mp3
+*.wav
+*.m4a
+*.zip
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
