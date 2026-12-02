@@ -11,7 +11,7 @@ import {
 import { isPrivateIp, normalizeMediaUrl } from '../src/services/urlDownloader.js';
 import { normalizeAssessment } from '../src/services/aiEvaluator.js';
 import { parseTranscriptFile } from '../src/services/vttParser.js';
-import { buildKeyframeTimestamps } from '../src/services/mediaProcessor.js';
+import { buildKeyframeTimestamps, extractAudioArtifacts } from '../src/services/mediaProcessor.js';
 import { AssessmentStore } from '../src/services/assessmentStore.js';
 import { createApp } from '../src/index.js';
 
@@ -57,6 +57,27 @@ test('extractPcmSamplesFromWav skips metadata chunks and extracts PCM', () => {
   assert.equal(parsed.sampleRate, 16000);
   assert.equal(parsed.samples.length, 4);
   assert.equal(parsed.samples[2], 2500);
+});
+
+test('extractAudioArtifacts creates analysis WAV and compact AI audio from one input', async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'cp-audio-'));
+  try {
+    const sourcePath = path.join(tmpDir, 'source.wav');
+    const wavPath = path.join(tmpDir, 'analysis.wav');
+    const mp3Path = path.join(tmpDir, 'compact.mp3');
+    await fs.writeFile(sourcePath, createSyntheticWav(new Int16Array(16000).fill(1000)));
+
+    await extractAudioArtifacts(sourcePath, wavPath, mp3Path);
+
+    const wav = await fs.readFile(wavPath);
+    const parsed = extractPcmSamplesFromWav(wav);
+    assert.equal(parsed.sampleRate, 16000);
+    assert.equal(parsed.channels, 1);
+    assert.ok(parsed.samples.length >= 15900);
+    assert.ok((await fs.stat(mp3Path)).size > 0);
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
 });
 
 test('analyzePcmSamples distinguishes wait-time pauses from dead-air gaps', () => {
@@ -261,4 +282,10 @@ test('buildKeyframeTimestamps covers opening, middle, and closing of long classe
   assert.equal(stamps.length, 12);
   assert.ok(stamps[0] < 120);
   assert.ok(stamps[stamps.length - 1] > 3300);
+
+  const fastStamps = buildKeyframeTimestamps(3600);
+  assert.equal(fastStamps.length, 6);
+  assert.ok(fastStamps[0] < 120);
+  assert.ok(fastStamps[2] > 500);
+  assert.ok(fastStamps[fastStamps.length - 1] > 3300);
 });

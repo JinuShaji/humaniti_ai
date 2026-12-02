@@ -63,66 +63,55 @@ export async function probeMedia(filePath) {
 }
 
 /**
- * Extracts 16kHz mono 16-bit PCM WAV for pure-JS acoustic/VAD analysis.
+ * Extracts acoustic-analysis WAV and optional compact AI audio in one source decode.
  */
-export async function extractAudioWav(filePath, outWavPath) {
-  await execFileAsync(
-    ffmpegPath,
-    [
-      '-y',
-      '-i',
-      filePath,
-      '-vn',
-      '-ac',
-      '1',
-      '-ar',
-      '16000',
+export async function extractAudioArtifacts(filePath, outWavPath, outMp3Path = null) {
+  const args = ['-y', '-i', filePath];
+
+  if (outMp3Path) {
+    args.push(
+      '-filter_complex',
+      '[0:a:0]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono,asplit=2[pcm][compressed]',
+      '-map',
+      '[pcm]',
+      '-c:a',
+      'pcm_s16le',
       '-f',
       'wav',
-      '-acodec',
-      'pcm_s16le',
-      outWavPath
-    ],
-    { maxBuffer: 10 * 1024 * 1024 }
-  );
-  return outWavPath;
-}
-
-/**
- * Extracts compact 24kbps mono MP3 audio (keeps even 90-minute classes under ~16 MB).
- */
-export async function extractCompactAudio(filePath, outMp3Path) {
-  await execFileAsync(
-    ffmpegPath,
-    [
-      '-y',
-      '-i',
-      filePath,
-      '-vn',
-      '-ac',
-      '1',
-      '-ar',
-      '16000',
+      outWavPath,
+      '-map',
+      '[compressed]',
+      '-c:a',
+      'libmp3lame',
       '-b:a',
       '24k',
       outMp3Path
-    ],
-    { maxBuffer: 10 * 1024 * 1024 }
-  );
-  return outMp3Path;
+    );
+  } else {
+    args.push('-vn', '-ac', '1', '-ar', '16000', '-f', 'wav', '-acodec', 'pcm_s16le', outWavPath);
+  }
+
+  await execFileAsync(ffmpegPath, args, { maxBuffer: 10 * 1024 * 1024 });
+  return { wavPath: outWavPath, compactAudioPath: outMp3Path };
 }
 
 /**
  * Generates strategic timestamps across opening (rapport/setup), middle (teaching), and closing (wrap-up/HW).
  */
-export function buildKeyframeTimestamps(durationSec, count = 12) {
+export function buildKeyframeTimestamps(durationSec, count = 6) {
   if (durationSec <= 15) {
     return Array.from({ length: Math.min(4, count) }, (_, i) =>
       Number((((i + 0.5) / Math.min(4, count)) * durationSec).toFixed(1))
     );
   }
   const ratios = [0.015, 0.045, 0.09, 0.18, 0.28, 0.4, 0.52, 0.64, 0.76, 0.86, 0.93, 0.97];
-  const selected = ratios.slice(0, count);
+  const selectedCount = Math.min(count, ratios.length);
+  const selected =
+    selectedCount <= 1
+      ? [ratios[Math.floor(ratios.length / 2)]]
+      : Array.from({ length: selectedCount }, (_, index) =>
+          ratios[Math.round((index * (ratios.length - 1)) / (selectedCount - 1))]
+        );
   return selected.map((r) => Number(Math.min(durationSec - 0.5, Math.max(0.5, durationSec * r)).toFixed(1)));
 }
 
@@ -144,8 +133,8 @@ async function runWithConcurrency(items, concurrency, worker) {
  * so even 60-90 minute 1080p MP4s complete in seconds.
  */
 export async function extractVisualArtifacts(filePath, workDir, durationSec, options = {}) {
-  const keyframeCount = options.keyframeCount ?? 12;
-  const motionSampleCount = options.motionSampleCount ?? 24;
+  const keyframeCount = options.keyframeCount ?? 6;
+  const motionSampleCount = options.motionSampleCount ?? 8;
 
   const keyframesDir = path.join(workDir, 'keyframes');
   const motionDir = path.join(workDir, 'motion');

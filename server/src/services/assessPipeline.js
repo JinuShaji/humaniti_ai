@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { extractAudioWav, extractCompactAudio, extractVisualArtifacts, probeMedia } from './mediaProcessor.js';
+import { extractAudioArtifacts, extractVisualArtifacts, probeMedia } from './mediaProcessor.js';
 import { buildTelemetryReport } from './signalAnalyzer.js';
 import { runMultimodalAssessment } from './aiEvaluator.js';
 import { parseTranscriptFile } from './vttParser.js';
@@ -27,13 +27,10 @@ export async function assessRecordingFile(filePath, options = {}) {
     if (metadata.hasAudio) {
       wavPath = path.join(workDir, 'audio_16k.wav');
       if (options.telemetryOnly) {
-        await extractAudioWav(filePath, wavPath);
+        await extractAudioArtifacts(filePath, wavPath);
       } else {
         compactAudioPath = path.join(workDir, 'audio_compact.mp3');
-        await Promise.all([
-          extractAudioWav(filePath, wavPath),
-          extractCompactAudio(filePath, compactAudioPath)
-        ]);
+        await extractAudioArtifacts(filePath, wavPath, compactAudioPath);
       }
     }
 
@@ -42,8 +39,8 @@ export async function assessRecordingFile(filePath, options = {}) {
     let motionFrames = [];
     if (metadata.hasVideo) {
       const visual = await extractVisualArtifacts(filePath, workDir, metadata.durationSec, {
-        keyframeCount: options.keyframeCount ?? 12,
-        motionSampleCount: options.motionSampleCount ?? 24
+        keyframeCount: options.keyframeCount ?? 6,
+        motionSampleCount: options.motionSampleCount ?? 8
       });
       keyframes = visual.keyframes;
       motionFrames = visual.motionFrames;

@@ -20,6 +20,10 @@ Assessing teaching quality requires looking beyond just a text transcript:
    - Short 1–4.5 s silences are treated as positive student thinking time, while >= 6 s gaps are flagged as dead air.
    - Rapid screen changes without pedagogical grounding are checked rather than blindly rewarded.
 
+## Processing Time
+
+To reduce local preprocessing and model payload, the default pipeline samples 6 keyframes and 8 low-resolution motion frames across the full recording. It extracts acoustic-analysis WAV and compact AI audio in one FFmpeg source pass instead of decoding the source twice. The AI provider's response time and long recording duration still affect total time; temporary Gemini 503 capacity errors must be retried later.
+
 ## Project Structure
 
 ```text
