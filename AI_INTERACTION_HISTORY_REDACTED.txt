@@ -1,0 +1,35 @@
+HUMANITI AI BUILD CHALLENGE — AI INTERACTION HISTORY (REDACTED)
+
+This file is a curated summary of relevant AI-assisted interactions, not a verbatim transcript export. Personal names, shared links, credentials, and unrelated conversation content have been omitted.
+
+1. Initial build request
+User provided the Humaniti AI challenge brief: assess recorded online classes, accept a recording, classify it Poor/Average/Good/Excellent, and provide specific evidence-based observations.
+AI inspected the existing ClassPulse AI React/Vite and Node/Express project, reviewed the media-processing and assessment pipeline, and ran its backend tests and frontend production build. The project already supported uploads/links, FFmpeg-based audio/video processing, provider-backed multimodal evaluation, reports, and assessment history.
+
+2. Privacy and data-handling review
+AI reviewed local file staging, assessment history, and deployment documentation. It clarified that media is sent to the configured AI provider, that report history persists server-side, and that public deployment of recordings involving children requires provider approval and access restrictions. The README and submission explanation were updated to disclose these limitations and avoid claiming unperformed dataset testing.
+
+3. Qualitative calibration
+User supplied anonymized class-quality notes grouped into Excellent, Good, Average, Weak, and ungraded known-issue examples.
+AI updated the evaluation prompt to use these as qualitative anchors only, not as recording evidence or statistical training data. It cautioned against treating one missing homework/background/camera signal as an automatic grade and avoided carrying tutor names into model output.
+
+4. Rubric and score-range design
+User proposed five dimensions: Teaching Quality, Student Engagement, Communication, Audio Quality, and Class Structure, with score bands Poor 0–49, Average 50–74, Good 75–89, Excellent 90–100.
+AI aligned the model schema and prompt to those dimensions, enforced the score-to-tier mapping, documented the rubric, and added score-boundary tests. Backend tests and frontend build passed.
+
+5. Local testing and provider troubleshooting
+AI explained local setup and telemetry-only testing. The local machine was checked for Ollama; it was not installed, the Ollama service was unavailable, and the machine had approximately 4 GB of memory. Telemetry-only CLI testing was documented as local processing without AI classification.
+The user reported a Gemini model-not-found error naming gemini-2.5-flash. AI updated the configured model to gemini-3.8-flash and instructed the user to restart the correct server and clear any stale UI model override. A subsequent Gemini 503 was identified as a temporary service-capacity error.
+
+6. GitHub and Render preparation
+User requested deployment to GitHub and a live host, selecting a public GitHub repository, Render, password protection, and Gemini as the intended provider.
+AI added a production HTTP Basic Auth gate requiring APP_ACCESS_PASSWORD, a Render Blueprint, environment-variable example, GitHub Actions test/build workflow, and deployment/privacy instructions. The local .env and recordings were excluded from Git. The repository was pushed, and GitHub Actions tests/build succeeded.
+Render startup logs then showed the service failing because APP_ACCESS_PASSWORD was not set in Render's environment. AI explained how to set it privately and redeploy. No successful live deployment was confirmed in the interaction.
+
+Technical validation recorded:
+- Backend test suite passed after rubric and access-control changes (11 tests).
+- Frontend production build passed.
+- GitHub Actions workflow completed successfully.
+- Gemini assessment on a real recording and calibration against the supplied sample recordings were not verified.
+
+Sensitive data omitted: API keys, passwords, private credentials, personal names, and unrelated content.
