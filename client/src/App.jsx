@@ -14,6 +14,42 @@ import HistoryPanel from './components/HistoryPanel.jsx';
 
 const ALLOWED_MEDIA_EXT = /\.(mp4|mov|mkv|webm|avi|mp3|wav|m4a|ogg)$/i;
 
+function uploadRecording(formData, onProgress) {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open('POST', '/api/classes/upload');
+    request.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable) {
+        onProgress(Math.min(9, Math.round((event.loaded / event.total) * 9)));
+      }
+    });
+    request.addEventListener('load', () => {
+      let data;
+      try {
+        data = JSON.parse(request.responseText);
+      } catch {
+        reject(new Error(`Upload failed (${request.status}). The server returned an invalid response.`));
+        return;
+      }
+      if (request.status < 200 || request.status >= 300) {
+        reject(new Error(data.error || `Upload failed (${request.status})`));
+        return;
+      }
+      resolve(data);
+    });
+    request.addEventListener('error', () => {
+      reject(new Error('Upload failed due to a network error. Check your connection and try again.'));
+    });
+    request.addEventListener('timeout', () => {
+      reject(new Error('Upload timed out. Try a smaller recording or a faster connection.'));
+    });
+    request.addEventListener('abort', () => {
+      reject(new Error('Upload was cancelled.'));
+    });
+    request.send(formData);
+  });
+}
+
 export default function App() {
   const [activeView, setActiveView] = useState('assess'); // 'assess' | 'history'
   const [inputMode, setInputMode] = useState('upload'); // 'upload' | 'url'
@@ -172,8 +208,8 @@ export default function App() {
     }
 
     setLoading(true);
-    setProgress(4);
-    setProgressStep('Uploading / staging recording');
+    setProgress(0);
+    setProgressStep(inputMode === 'upload' ? 'Uploading recording' : 'Staging recording link');
 
     try {
       const headers = buildAuthHeaders();
@@ -187,14 +223,9 @@ export default function App() {
         formData.append('transcript', selectedVtt);
       }
 
-      const uploadRes = await fetch('/api/classes/upload', {
-        method: 'POST',
-        body: formData
+      const uploadData = await uploadRecording(formData, (uploadProgress) => {
+        setProgress(uploadProgress);
       });
-      const uploadData = await uploadRes.json();
-      if (!uploadRes.ok) {
-        throw new Error(uploadData.error || `Upload failed (${uploadRes.status})`);
-      }
 
       setProgress(10);
       setProgressStep('Starting multimodal AI pipeline');
